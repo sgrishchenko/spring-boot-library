@@ -1,7 +1,11 @@
 package com.example.library.loan
 
+import org.springframework.data.annotation.Id
+import org.springframework.data.relational.core.mapping.Table
+
+@Table("loans")
 data class Loan(
-    val id: Long,
+    @Id val id: Long? = null,
     val bookId: Long,
     val title: String,
     val member: String

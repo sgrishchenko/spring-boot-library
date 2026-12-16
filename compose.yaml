@@ -1,16 +1,16 @@
 services:
-  postgres:
+  book-db:
     image: postgres:18
     environment:
-      POSTGRES_DB: library
-      POSTGRES_USER: library
-      POSTGRES_PASSWORD: library
+      POSTGRES_DB: books
+      POSTGRES_USER: books
+      POSTGRES_PASSWORD: books
     ports:
       - "5432:5432"
     volumes:
       - book-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U library -d library"]
+      test: ["CMD-SHELL", "pg_isready -U books -d books"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -18,17 +18,39 @@ services:
   book-service:
     build: ./book-service
     depends_on:
-      postgres:
+      book-db:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/library
-      DB_USERNAME: library
-      DB_PASSWORD: library
+      DB_URL: jdbc:postgresql://book-db:5432/books
+      DB_USERNAME: books
+      DB_PASSWORD: books
       MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+
+  loan-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: loans
+      POSTGRES_USER: loans
+      POSTGRES_PASSWORD: loans
+    ports:
+      - "5433:5432"
+    volumes:
+      - loan-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loans -d loans"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   loan-service:
     build: ./loan-service
+    depends_on:
+      loan-db:
+        condition: service_healthy
     environment:
+      DB_URL: jdbc:postgresql://loan-db:5432/loans
+      DB_USERNAME: loans
+      DB_PASSWORD: loans
       SPRING_HTTP_SERVICECLIENT_BOOKS_BASEURL: http://book-service:8081
       MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
 
@@ -48,3 +70,4 @@ services:
 
 volumes:
   book-data:
+  loan-data:

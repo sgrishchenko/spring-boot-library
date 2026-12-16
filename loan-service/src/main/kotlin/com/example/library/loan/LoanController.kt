@@ -1,7 +1,5 @@
 package com.example.library.loan
 
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
@@ -14,12 +12,10 @@ import org.springframework.web.server.ResponseStatusException
 
 @RestController
 @RequestMapping("/loans")
-class LoanController(private val bookCatalog: BookCatalog) {
-    private val loans = ConcurrentHashMap<Long, Loan>()
-    private val ids = AtomicLong()
+class LoanController(private val bookCatalog: BookCatalog, private val loans: LoanRepository) {
 
     @GetMapping
-    fun all(): Collection<Loan> = loans.values
+    fun all(): Collection<Loan> = loans.findAll().toList()
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -28,8 +24,7 @@ class LoanController(private val bookCatalog: BookCatalog) {
         if (book.copies < 1) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "No copies of ${book.title} left")
         }
-        val loan = Loan(ids.incrementAndGet(), book.id, book.title, request.member)
-        loans[loan.id] = loan
+        val loan = loans.save(Loan(bookId = book.id, title = book.title, member = request.member))
         log.info("Created loan {} for {}", loan.id, loan.member)
         return loan
     }

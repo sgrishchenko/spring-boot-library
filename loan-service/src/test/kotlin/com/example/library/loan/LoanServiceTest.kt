@@ -17,19 +17,28 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.assertj.MockMvcTester
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.`when`
 
-@SpringBootTest(properties = ["spring.http.serviceclient.books.read-timeout=500ms"])
+@SpringBootTest(properties = ["spring.http.serviceclient.books.read-timeout=500ms", "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"])
 @AutoConfigureMockMvc
 @AutoConfigureTracing
 class LoanServiceTest @Autowired constructor(
     private val mvc: MockMvcTester,
     private val circuitBreakers: CircuitBreakerRegistry,
 ) {
+    @MockitoBean
+    private lateinit var loans: LoanRepository
+
     @BeforeEach
     fun reset() {
         bookService.resetAll()
         circuitBreakers.circuitBreaker("books").reset()
+        `when`(loans.save(any(Loan::class.java))).thenAnswer { invocation ->
+            invocation.getArgument<Loan>(0).copy(id = 1L)
+        }
     }
 
     @Test
