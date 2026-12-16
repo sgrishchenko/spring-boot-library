@@ -1,11 +1,11 @@
-package com.howtodoinjava.library.loan
+package com.example.library.gateway
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 
 @SpringBootApplication
-class LoanServiceApplication
+class GatewayApplication
 
 fun main(args: Array<String>) {
-	runApplication<LoanServiceApplication>(*args)
+	runApplication<GatewayApplication>(*args)
 }

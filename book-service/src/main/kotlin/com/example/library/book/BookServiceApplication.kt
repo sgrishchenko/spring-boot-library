@@ -1,4 +1,4 @@
-package com.howtodoinjava.library.book
+package com.example.library.book
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication

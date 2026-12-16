@@ -1,10 +1,10 @@
-package com.howtodoinjava.library.book
+package com.example.library.gateway
 
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 
 @SpringBootTest
-class BookServiceApplicationTests {
+class GatewayApplicationTests {
 
 	@Test
 	fun contextLoads() {
