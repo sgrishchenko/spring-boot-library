@@ -7,7 +7,7 @@ import java.net.URI
 import kotlin.test.assertEquals
 
 @SpringBootTest
-class GatewayApplicationTests @Autowired constructor(
+class GatewayApplicationTest @Autowired constructor(
 	private val libraryServices: LibraryServices,
 ) {
 

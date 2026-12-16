@@ -12,7 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.assertj.MockMvcTester
 
 @WebMvcTest(LoanController::class)
-class LoanControllerTests @Autowired constructor(private val mvc: MockMvcTester) {
+class LoanControllerTest @Autowired constructor(private val mvc: MockMvcTester) {
     @MockitoBean
     private lateinit var bookCatalog: BookCatalog
 
