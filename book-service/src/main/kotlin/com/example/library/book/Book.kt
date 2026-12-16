@@ -1,7 +1,11 @@
 package com.example.library.book
 
+import org.springframework.data.annotation.Id
+import org.springframework.data.relational.core.mapping.Table
+
+@Table("books")
 data class Book(
-    val id: String,
+    @Id val id: Long,
     val title: String,
     val copies: Int,
 )

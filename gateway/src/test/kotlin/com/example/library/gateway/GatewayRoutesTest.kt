@@ -24,21 +24,21 @@ class GatewayRoutesTest @Autowired constructor(private val mvc: MockMvcTester) {
 
     @Test
     fun `routes book requests without api prefix`() {
-        backend.stubFor(get("/books/1").willReturn(okJson("""{"id":"1","title":"Dune","copies":2}""")))
+        backend.stubFor(get("/books/1").willReturn(okJson("""{"id":1,"title":"Dune","copies":2}""")))
         assertThat(mvc.get().uri("/api/books/1"))
             .hasStatusOk()
-            .bodyJson().isLenientlyEqualTo("""{"id":"1","title":"Dune","copies":2}""")
+            .bodyJson().isLenientlyEqualTo("""{"id":1,"title":"Dune","copies":2}""")
         backend.verify(getRequestedFor(urlEqualTo("/books/1")))
     }
 
     @Test
     fun `routes loan post with body`() {
-        backend.stubFor(post("/loans").willReturn(okJson("""{"id":1,"bookId":"1","title":"Dune","member":"Lokesh"}""").withStatus(201)))
+        backend.stubFor(post("/loans").willReturn(okJson("""{"id":1,"bookId":1,"title":"Dune","member":"Lokesh"}""").withStatus(201)))
         assertThat(mvc.post().uri("/api/loans").contentType(MediaType.APPLICATION_JSON)
-            .content("""{"bookId":"1","member":"Lokesh"}"""))
+            .content("""{"bookId":1,"member":"Lokesh"}"""))
             .hasStatus(HttpStatus.CREATED)
         backend.verify(postRequestedFor(urlEqualTo("/loans"))
-            .withRequestBody(equalToJson("""{"bookId":"1","member":"Lokesh"}""")))
+            .withRequestBody(equalToJson("""{"bookId":1,"member":"Lokesh"}""")))
     }
 
     @Test

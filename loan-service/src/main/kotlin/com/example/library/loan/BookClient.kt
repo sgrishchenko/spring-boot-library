@@ -7,5 +7,5 @@ import org.springframework.web.service.annotation.HttpExchange
 @HttpExchange("/books")
 interface BookClient {
     @GetExchange("/{id}")
-    fun getBook(@PathVariable("id") id: String): Book
+    fun getBook(@PathVariable("id") id: Long): Book
 }

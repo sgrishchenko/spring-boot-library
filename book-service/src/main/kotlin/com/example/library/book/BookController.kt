@@ -11,15 +11,15 @@ import org.springframework.web.server.ResponseStatusException
 
 @RestController
 @RequestMapping("/books")
-class BookController {
+class BookController(private val books: BookRepository) {
     @GetMapping
     fun all(): Collection<Book> {
-        return books.values
+        return books.findAll().toList()
     }
 
     @GetMapping("/{id}")
-    fun byId(@PathVariable id: String): Book {
-        val book = books[id]
+    fun byId(@PathVariable id: Long): Book {
+        val book = books.findById(id).orElse(null)
         if (book == null) {
             log.info("Book {} not found", id)
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Book $id not found")
@@ -29,11 +29,6 @@ class BookController {
     }
 
     companion object {
-        private val books = mapOf(
-            "1" to Book(id = "1", title = "Dune", copies = 2),
-            "2" to Book(id = "2", title = "Clean Code", copies = 0),
-        )
-
         private val log = LoggerFactory.getLogger(BookController::class.java)
     }
 }

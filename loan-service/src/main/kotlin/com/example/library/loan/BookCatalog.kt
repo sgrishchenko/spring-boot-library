@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service
 class BookCatalog(private val bookClient: BookClient) {
     @Retry(name = "books")
     @CircuitBreaker(name = "books")
-    fun findBook(id: String): Book {
+    fun findBook(id: Long): Book {
         log.info("Calling book-service for book {}", id)
         return bookClient.getBook(id)
     }

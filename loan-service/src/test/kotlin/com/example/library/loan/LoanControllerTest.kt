@@ -17,28 +17,28 @@ class LoanControllerTest @Autowired constructor(private val mvc: MockMvcTester) 
 
     @Test
     fun `borrowing an available book creates and lists a loan`() {
-        given(bookCatalog.findBook("1")).willReturn(Book("1", "Dune", 2))
+        given(bookCatalog.findBook(1L)).willReturn(Book(1L, "Dune", 2))
 
-        assertThat(borrow(bookId = "1"))
+        assertThat(borrow(bookId = 1L))
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
-            .isLenientlyEqualTo("""{"bookId":"1","title":"Dune","member":"Alice"}""")
+            .isLenientlyEqualTo("""{"bookId":1,"title":"Dune","member":"Alice"}""")
         assertThat(mvc.get().uri("/loans"))
             .hasStatusOk()
             .bodyText()
-            .contains("\"bookId\":\"1\"", "\"member\":\"Alice\"")
+            .contains("\"bookId\":1", "\"member\":\"Alice\"")
     }
 
     @Test
     fun `borrowing an unavailable book returns a conflict`() {
-        given(bookCatalog.findBook("2")).willReturn(Book("2", "Clean Code", 0))
+        given(bookCatalog.findBook(2L)).willReturn(Book(2L, "Clean Code", 0))
 
-        assertThat(borrow(bookId = "2"))
+        assertThat(borrow(bookId = 2L))
             .hasStatus(HttpStatus.CONFLICT)
     }
 
-    private fun borrow(bookId: String): MockMvcTester.MockMvcRequestBuilder =
+    private fun borrow(bookId: Long): MockMvcTester.MockMvcRequestBuilder =
         mvc.post().uri("/loans")
             .contentType(MediaType.APPLICATION_JSON)
-            .content("""{"bookId":"$bookId","member":"Alice"}""")
+            .content("""{"bookId":$bookId,"member":"Alice"}""")
 }
