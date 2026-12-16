@@ -1,0 +1,11 @@
+package com.example.library.loan.client
+
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.service.annotation.GetExchange
+import org.springframework.web.service.annotation.HttpExchange
+
+@HttpExchange("/books")
+interface BookClient {
+    @GetExchange("/{id}")
+    fun getBook(@PathVariable("id") id: String): Book
+}
