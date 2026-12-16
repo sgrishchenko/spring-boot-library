@@ -1,4 +1,4 @@
-package com.example.library.loan.client
+package com.example.library.loan
 
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.service.annotation.GetExchange

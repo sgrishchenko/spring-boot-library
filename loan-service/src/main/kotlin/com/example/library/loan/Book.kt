@@ -1,4 +1,4 @@
-package com.example.library.loan.client
+package com.example.library.loan
 
 data class Book(
     val id: String,

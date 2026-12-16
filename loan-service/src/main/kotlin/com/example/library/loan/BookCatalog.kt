@@ -1,7 +1,5 @@
 package com.example.library.loan
 
-import com.example.library.loan.client.Book
-import com.example.library.loan.client.BookClient
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker
 import io.github.resilience4j.retry.annotation.Retry
 import org.slf4j.LoggerFactory

@@ -1,6 +1,5 @@
 package com.example.library.loan
 
-import com.example.library.loan.client.Book
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.BDDMockito.given
