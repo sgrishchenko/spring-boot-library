@@ -1,8 +1,5 @@
 plugins {
-	alias(libs.plugins.kotlin.jvm)
-	alias(libs.plugins.kotlin.spring)
-	alias(libs.plugins.spring.boot)
-	alias(libs.plugins.spring.dependency.management)
+	id("library.spring-boot")
 }
 
 version = "0.0.1-SNAPSHOT"
