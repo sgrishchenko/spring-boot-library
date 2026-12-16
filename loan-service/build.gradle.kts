@@ -4,12 +4,6 @@ plugins {
 
 version = "0.0.1-SNAPSHOT"
 
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(25)
-	}
-}
-
 dependencies {
 	implementation(libs.spring.boot.actuator)
 	implementation(libs.spring.boot.opentelemetry)
@@ -28,12 +22,3 @@ dependencies {
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-kotlin {
-	compilerOptions {
-		freeCompilerArgs.addAll("-Xjsr305=strict", "-Xannotation-default-target=param-property")
-	}
-}
-
-tasks.withType<Test> {
-	useJUnitPlatform()
-}

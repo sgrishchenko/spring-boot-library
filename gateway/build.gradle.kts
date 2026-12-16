@@ -1,14 +1,8 @@
 plugins {
-	id("library.spring-boot")
+	id("library.spring-cloud")
 }
 
 version = "0.0.1-SNAPSHOT"
-
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(25)
-	}
-}
 
 dependencies {
 	implementation(libs.spring.boot.actuator)
@@ -23,19 +17,3 @@ dependencies {
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-dependencyManagement {
-	imports {
-		val bom = libs.spring.cloud.bom.get()
-		mavenBom("${bom.module}:${bom.versionConstraint.requiredVersion}")
-	}
-}
-
-kotlin {
-	compilerOptions {
-		freeCompilerArgs.addAll("-Xjsr305=strict", "-Xannotation-default-target=param-property")
-	}
-}
-
-tasks.withType<Test> {
-	useJUnitPlatform()
-}
