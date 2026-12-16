@@ -33,7 +33,7 @@ class LoanServiceTest @Autowired constructor(
     }
 
     @Test
-    fun createsLoanAndPropagatesTraceContext() {
+    fun `creates loan and propagates trace context`() {
         bookService.stubFor(get("/books/1").willReturn(okJson("""{"id":"1","title":"Dune","copies":2}""")))
 
         assertThat(borrow("1"))
@@ -45,20 +45,20 @@ class LoanServiceTest @Autowired constructor(
     }
 
     @Test
-    fun rejectsLoanWhenNoCopiesLeft() {
+    fun `rejects loan when no copies are left`() {
         bookService.stubFor(get("/books/2").willReturn(okJson("""{"id":"2","title":"Clean Code","copies":0}""")))
         assertThat(borrow("2")).hasStatus(HttpStatus.CONFLICT)
     }
 
     @Test
-    fun unknownBookIsNotRetried() {
+    fun `unknown book is not retried`() {
         bookService.stubFor(get("/books/9").willReturn(aResponse().withStatus(404)))
         assertThat(borrow("9")).hasStatus(HttpStatus.NOT_FOUND)
         bookService.verify(1, getRequestedFor(urlEqualTo("/books/9")))
     }
 
     @Test
-    fun retriesThreeTimesThenOpensCircuit() {
+    fun `retries three times then opens circuit`() {
         bookService.stubFor(get("/books/1").willReturn(aResponse().withStatus(503)))
         assertThat(borrow("1")).hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
         bookService.verify(3, getRequestedFor(urlEqualTo("/books/1")))
@@ -72,7 +72,7 @@ class LoanServiceTest @Autowired constructor(
     }
 
     @Test
-    fun slowBookServiceTimesOut() {
+    fun `slow book service times out`() {
         bookService.stubFor(get("/books/1").willReturn(
             okJson("""{"id":"1","title":"Dune","copies":2}""").withFixedDelay(2_000),
         ))

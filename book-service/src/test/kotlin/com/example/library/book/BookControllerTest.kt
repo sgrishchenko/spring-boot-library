@@ -10,7 +10,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester
 @WebMvcTest(BookController::class)
 class BookControllerTest @Autowired constructor(private val mvc: MockMvcTester) {
     @Test
-    fun returnsBookById() {
+    fun `returns book by id`() {
         assertThat(mvc.get().uri("/books/1"))
             .hasStatusOk()
             .bodyJson()
@@ -18,7 +18,7 @@ class BookControllerTest @Autowired constructor(private val mvc: MockMvcTester) 
     }
 
     @Test
-    fun returns404ForUnknownBook() {
+    fun `returns 404 for unknown book`() {
         assertThat(mvc.get().uri("/books/9"))
             .hasStatus(HttpStatus.NOT_FOUND)
     }

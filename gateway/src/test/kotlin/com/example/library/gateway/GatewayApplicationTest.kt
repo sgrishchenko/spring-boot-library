@@ -12,7 +12,7 @@ class GatewayApplicationTest @Autowired constructor(
 ) {
 
 	@Test
-	fun contextLoads() {
+	fun `context loads`() {
 		assertEquals(URI("http://localhost:8081"), libraryServices.bookService)
 		assertEquals(URI("http://localhost:8082"), libraryServices.loanService)
 	}
