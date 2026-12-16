@@ -4,4 +4,10 @@ pluginManagement {
 	includeBuild("build-logic")
 }
 
+dependencyResolutionManagement {
+	repositories {
+		mavenCentral()
+	}
+}
+
 include("book-service", "loan-service", "gateway")

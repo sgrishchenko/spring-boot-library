@@ -10,10 +10,6 @@ java {
 	}
 }
 
-repositories {
-	mavenCentral()
-}
-
 dependencies {
 	implementation(libs.spring.boot.actuator)
 	implementation(libs.spring.boot.opentelemetry)
