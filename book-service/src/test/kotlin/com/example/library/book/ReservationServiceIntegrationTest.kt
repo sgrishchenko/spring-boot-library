@@ -2,6 +2,7 @@ package com.example.library.book
 
 import java.util.UUID
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -46,6 +47,18 @@ class ReservationServiceIntegrationTest @Autowired constructor(
         assertThat(retry).isEqualTo(original)
         assertThat(books.findById(bookId).orElseThrow().copies).isEqualTo(1)
         assertThat(reservations.findById(reservationId)).contains(original)
+    }
+
+    @Test
+    fun `reusing a reservation id for another book throws a domain conflict`() {
+        val firstBookId = requireNotNull(books.save(Book(title = "First book", copies = 1)).id)
+        val secondBookId = requireNotNull(books.save(Book(title = "Second book", copies = 1)).id)
+        val reservationId = UUID.randomUUID()
+        service.reserve(reservationId, firstBookId)
+
+        assertThatThrownBy { service.reserve(reservationId, secondBookId) }
+            .isInstanceOf(ReservationIdConflictException::class.java)
+        assertThat(books.findById(secondBookId).orElseThrow().copies).isEqualTo(1)
     }
 
     @TestConfiguration(proxyBeanMethods = false)

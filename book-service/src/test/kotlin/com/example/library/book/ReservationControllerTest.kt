@@ -36,4 +36,15 @@ class ReservationControllerTest @Autowired constructor(private val mvc: MockMvcT
             .bodyJson()
             .isStrictlyEqualTo("""{"id":"$id","bookId":1,"status":"RESERVED"}""")
     }
+
+    @Test
+    fun `reusing a reservation id for another book returns conflict`() {
+        val id = UUID.randomUUID()
+        `when`(reservations.reserve(id, 2L)).thenThrow(ReservationIdConflictException())
+
+        assertThat(mvc.put().uri("/reservations/$id").contentType(MediaType.APPLICATION_JSON).content("""{"bookId":2}"""))
+            .hasStatus(409)
+            .bodyJson()
+            .isLenientlyEqualTo("""{"status":409,"detail":"Reservation ID already used for another book"}""")
+    }
 }

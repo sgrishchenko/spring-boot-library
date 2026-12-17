@@ -3,8 +3,6 @@ package com.example.library.book
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.web.server.ResponseStatusException
-import org.springframework.http.HttpStatus
 
 @Service
 class ReservationService(
@@ -19,7 +17,7 @@ class ReservationService(
         val inserted = reservations.insertIfAbsent(id, bookId, ReservationStatus.PROCESSING)
         if (inserted == 0) {
             val existing = reservations.findById(id).orElseThrow()
-            if (existing.bookId != bookId) throw ResponseStatusException(HttpStatus.CONFLICT, "Reservation ID already used for another book")
+            if (existing.bookId != bookId) throw ReservationIdConflictException()
             return existing
         }
         val updated = books.decreaseAvailableCopies(bookId)

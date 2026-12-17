@@ -13,4 +13,6 @@ data class Reservation(
 
 enum class ReservationStatus { PROCESSING, RESERVED, REJECTED }
 
+class ReservationIdConflictException : RuntimeException("Reservation ID already used for another book")
+
 data class ReservationRequest(val bookId: Long)
