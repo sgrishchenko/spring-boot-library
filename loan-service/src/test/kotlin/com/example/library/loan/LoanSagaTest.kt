@@ -16,7 +16,7 @@ class LoanSagaTest {
         val reservationId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000")
         val pending = Loan(10, 1, "Alice", reservationId, LoanStatus.PENDING)
         `when`(catalog.reserve(reservationId, 1)).thenThrow(ResourceAccessException("timeout"))
-            .thenReturn(Reservation(1, ReservationStatus.RESERVED))
+            .thenReturn(Reservation(reservationId, 1, ReservationStatus.RESERVED))
         `when`(loans.save(any(Loan::class.java))).thenAnswer { it.getArgument<Loan>(0) }
 
         assertThat(saga.advance(pending)).isEqualTo(pending)

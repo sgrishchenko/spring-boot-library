@@ -1,6 +1,15 @@
 package com.example.library.book
 
-data class Reservation(val bookId: Long, val status: ReservationStatus)
+import java.util.UUID
+import org.springframework.data.annotation.Id
+import org.springframework.data.relational.core.mapping.Table
+
+@Table("reservations")
+data class Reservation(
+    @Id val id: UUID,
+    val bookId: Long,
+    val status: ReservationStatus,
+)
 
 enum class ReservationStatus { PROCESSING, RESERVED, REJECTED }
 

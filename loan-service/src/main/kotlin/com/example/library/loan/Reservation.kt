@@ -1,6 +1,8 @@
 package com.example.library.loan
 
-data class Reservation(val bookId: Long, val status: ReservationStatus)
+import java.util.UUID
+
+data class Reservation(val id: UUID, val bookId: Long, val status: ReservationStatus)
 
 enum class ReservationStatus { PROCESSING, RESERVED, REJECTED }
 

@@ -5,6 +5,7 @@ import com.github.tomakehurst.wiremock.client.WireMock.*
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
+import java.util.UUID
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
@@ -46,7 +47,7 @@ class LoanServiceTest @Autowired constructor(
 
     @Test
     fun `reservation confirms loan`() {
-        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(okJson("""{"bookId":1,"status":"RESERVED"}""")))
+        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(okJson("""{"id":"$reservationId","bookId":1,"status":"RESERVED"}""")))
         assertThat(borrow()).hasStatus(HttpStatus.CREATED).bodyText().contains("CONFIRMED")
         bookService.verify(
             putRequestedFor(urlMatching("/reservations/.*"))
@@ -57,7 +58,7 @@ class LoanServiceTest @Autowired constructor(
 
     @Test
     fun `reservation rejection rejects loan`() {
-        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(okJson("""{"bookId":1,"status":"REJECTED"}""")))
+        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(okJson("""{"id":"$reservationId","bookId":1,"status":"REJECTED"}""")))
         assertThat(borrow()).hasStatus(HttpStatus.CONFLICT).bodyText().contains("REJECTED")
     }
 
@@ -89,7 +90,7 @@ class LoanServiceTest @Autowired constructor(
     fun `slow reservation leaves loan pending after timeout`() {
         bookService.stubFor(
             put(urlMatching("/reservations/.*")).willReturn(
-                okJson("""{"bookId":1,"status":"RESERVED"}""").withFixedDelay(2_000),
+                okJson("""{"id":"$reservationId","bookId":1,"status":"RESERVED"}""").withFixedDelay(2_000),
             )
         )
         val start = System.nanoTime()
@@ -102,6 +103,7 @@ class LoanServiceTest @Autowired constructor(
         .content("""{"bookId":1,"member":"Alice"}""")
 
     companion object {
+        private val reservationId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000")
         private val bookService =
             WireMockServer(wireMockConfig().dynamicPort().http2PlainDisabled(true)).apply { start() }
 
