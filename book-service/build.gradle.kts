@@ -17,6 +17,8 @@ dependencies {
 	testImplementation(libs.spring.boot.actuator.test)
 	testImplementation(libs.spring.boot.opentelemetry.test)
 	testImplementation(libs.spring.boot.webmvc.test)
+	testImplementation(libs.spring.boot.testcontainers)
+	testImplementation(libs.testcontainers.postgresql)
 	testImplementation(libs.kotlin.test.junit5)
 	testRuntimeOnly(libs.junit.platform.launcher)
 }
