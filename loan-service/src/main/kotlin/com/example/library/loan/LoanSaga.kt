@@ -9,8 +9,14 @@ import java.util.UUID
 @Service
 class LoanSaga(private val loans: LoanRepository, private val catalog: BookCatalog) {
     fun start(request: LoanRequest): Loan {
-        val pending = loans.save(Loan(bookId = request.bookId, member = request.member,
-            reservationId = UUID.randomUUID(), status = LoanStatus.PENDING))
+        val pending = loans.save(
+            Loan(
+                bookId = request.bookId,
+                member = request.member,
+                reservationId = UUID.randomUUID(),
+                status = LoanStatus.PENDING
+            )
+        )
         return advance(pending)
     }
 
@@ -25,13 +31,17 @@ class LoanSaga(private val loans: LoanRepository, private val catalog: BookCatal
             log.warn("Reservation postponed for loan {}: {}", loan.id, ex.message)
             return loan
         }
-        require(result.bookId == loan.bookId)
-        require(result.status != ReservationStatus.PROCESSING)
+        
+        check(result.bookId == loan.bookId)
+        check(result.status != ReservationStatus.PROCESSING)
+        
         return when (result.status) {
             ReservationStatus.RESERVED -> loans.save(loan.copy(status = LoanStatus.CONFIRMED))
             ReservationStatus.REJECTED -> loans.save(loan.copy(status = LoanStatus.REJECTED))
         }
     }
 
-    companion object { private val log = LoggerFactory.getLogger(LoanSaga::class.java) }
+    companion object {
+        private val log = LoggerFactory.getLogger(LoanSaga::class.java)
+    }
 }

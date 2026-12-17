@@ -16,6 +16,17 @@ class ReservationControllerTest @Autowired constructor(private val mvc: MockMvcT
     private lateinit var reservations: ReservationService
 
     @Test
+    fun `list reservations`() {
+        val id = UUID.fromString("a6da62d5-51bd-4eb9-837d-d935e27b1b19")
+        `when`(reservations.all()).thenReturn(listOf(Reservation(id, 1L, ReservationStatus.RESERVED)))
+
+        assertThat(mvc.get().uri("/reservations"))
+            .hasStatusOk()
+            .bodyJson()
+            .isStrictlyEqualTo("""[{"id":"$id","bookId":1,"status":"RESERVED"}]""")
+    }
+
+    @Test
     fun `reservation response includes id`() {
         val id = UUID.fromString("a6da62d5-51bd-4eb9-837d-d935e27b1b19")
         `when`(reservations.reserve(id, 1L)).thenReturn(Reservation(id, 1L, ReservationStatus.RESERVED))
