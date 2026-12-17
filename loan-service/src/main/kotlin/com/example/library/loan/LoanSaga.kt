@@ -10,12 +10,12 @@ import java.util.UUID
 class LoanSaga(private val loans: LoanRepository, private val catalog: BookCatalog) {
     fun start(request: LoanRequest): Loan {
         val pending = loans.save(Loan(bookId = request.bookId, member = request.member,
-            reservationId = UUID.randomUUID(), status = "PENDING"))
+            reservationId = UUID.randomUUID(), status = LoanStatus.PENDING))
         return advance(pending)
     }
 
     fun advance(loan: Loan): Loan {
-        if (loan.status != "PENDING") return loan
+        if (loan.status != LoanStatus.PENDING) return loan
         val result = try {
             catalog.reserve(loan.reservationId, loan.bookId)
         } catch (ex: RestClientException) {
@@ -25,8 +25,12 @@ class LoanSaga(private val loans: LoanRepository, private val catalog: BookCatal
             log.warn("Reservation postponed for loan {}: {}", loan.id, ex.message)
             return loan
         }
-        require(result.bookId == loan.bookId && result.status in setOf("RESERVED", "REJECTED"))
-        return loans.save(loan.copy(status = if (result.status == "RESERVED") "CONFIRMED" else "REJECTED"))
+        require(result.bookId == loan.bookId)
+        require(result.status != ReservationStatus.PROCESSING)
+        return when (result.status) {
+            ReservationStatus.RESERVED -> loans.save(loan.copy(status = LoanStatus.CONFIRMED))
+            ReservationStatus.REJECTED -> loans.save(loan.copy(status = LoanStatus.REJECTED))
+        }
     }
 
     companion object { private val log = LoggerFactory.getLogger(LoanSaga::class.java) }

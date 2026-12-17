@@ -23,9 +23,9 @@ class LoanController(private val saga: LoanSaga, private val loans: LoanReposito
 
     private fun response(loan: Loan): ResponseEntity<Loan> = ResponseEntity
         .status(when (loan.status) {
-            "PENDING" -> HttpStatus.ACCEPTED
-            "REJECTED" -> HttpStatus.CONFLICT
-            else -> HttpStatus.CREATED
+            LoanStatus.PENDING -> HttpStatus.ACCEPTED
+            LoanStatus.REJECTED -> HttpStatus.CONFLICT
+            LoanStatus.CONFIRMED -> HttpStatus.CREATED
         })
         .body(loan)
 }

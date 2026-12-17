@@ -20,7 +20,7 @@ class LoanControllerTest @Autowired constructor(private val mvc: MockMvcTester) 
 
     @Test
     fun `pending loan is accepted`() {
-        given(saga.start(LoanRequest(1, "Alice"))).willReturn(Loan(1, 1, "Alice", UUID.fromString("123e4567-e89b-12d3-a456-426614174000"), "PENDING"))
+        given(saga.start(LoanRequest(1, "Alice"))).willReturn(Loan(1, 1, "Alice", UUID.fromString("123e4567-e89b-12d3-a456-426614174000"), LoanStatus.PENDING))
         assertThat(mvc.post().uri("/loans").contentType(MediaType.APPLICATION_JSON)
             .content("""{"bookId":1,"member":"Alice"}"""))
             .hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")

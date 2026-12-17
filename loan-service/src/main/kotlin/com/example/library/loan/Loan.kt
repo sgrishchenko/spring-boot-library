@@ -10,7 +10,9 @@ data class Loan(
     val bookId: Long,
     val member: String,
     val reservationId: UUID,
-    val status: String
+    val status: LoanStatus
 )
+
+enum class LoanStatus { PENDING, CONFIRMED, REJECTED }
 
 data class LoanRequest(val bookId: Long, val member: String)

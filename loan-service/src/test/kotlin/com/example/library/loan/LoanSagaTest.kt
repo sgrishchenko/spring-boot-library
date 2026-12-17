@@ -14,13 +14,13 @@ class LoanSagaTest {
         val catalog = mock(BookCatalog::class.java)
         val saga = LoanSaga(loans, catalog)
         val reservationId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000")
-        val pending = Loan(10, 1, "Alice", reservationId, "PENDING")
+        val pending = Loan(10, 1, "Alice", reservationId, LoanStatus.PENDING)
         `when`(catalog.reserve(reservationId, 1)).thenThrow(ResourceAccessException("timeout"))
-            .thenReturn(Reservation(1, "RESERVED"))
+            .thenReturn(Reservation(1, ReservationStatus.RESERVED))
         `when`(loans.save(any(Loan::class.java))).thenAnswer { it.getArgument<Loan>(0) }
 
         assertThat(saga.advance(pending)).isEqualTo(pending)
-        assertThat(saga.advance(pending)).isEqualTo(pending.copy(status = "CONFIRMED"))
+        assertThat(saga.advance(pending)).isEqualTo(pending.copy(status = LoanStatus.CONFIRMED))
         verify(catalog, times(2)).reserve(reservationId, 1)
     }
 }
