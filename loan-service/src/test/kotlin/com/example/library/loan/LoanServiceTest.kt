@@ -48,7 +48,7 @@ class LoanServiceTest @Autowired constructor(
         assertThat(borrow(1L))
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
-            .isLenientlyEqualTo("""{"bookId":1,"title":"Dune","member":"Lokesh"}""")
+            .isLenientlyEqualTo("""{"bookId":1,"member":"Lokesh"}""")
         bookService.verify(getRequestedFor(urlEqualTo("/books/1"))
             .withHeader("traceparent", matching("00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}")))
     }

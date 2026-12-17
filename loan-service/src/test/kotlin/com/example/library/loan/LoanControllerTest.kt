@@ -21,14 +21,14 @@ class LoanControllerTest @Autowired constructor(private val mvc: MockMvcTester) 
     @Test
     fun `borrowing an available book creates and lists a loan`() {
         given(bookCatalog.findBook(1L)).willReturn(Book(1L, "Dune", 2))
-        val loan = Loan(1L, 1L, "Dune", "Alice")
-        given(loans.save(Loan(bookId = 1L, title = "Dune", member = "Alice"))).willReturn(loan)
+        val loan = Loan(1L, 1L, "Alice")
+        given(loans.save(Loan(bookId = 1L, member = "Alice"))).willReturn(loan)
         given(loans.findAll()).willReturn(listOf(loan))
 
         assertThat(borrow(bookId = 1L))
             .hasStatus(HttpStatus.CREATED)
             .bodyJson()
-            .isLenientlyEqualTo("""{"bookId":1,"title":"Dune","member":"Alice"}""")
+            .isLenientlyEqualTo("""{"bookId":1,"member":"Alice"}""")
         assertThat(mvc.get().uri("/loans"))
             .hasStatusOk()
             .bodyText()

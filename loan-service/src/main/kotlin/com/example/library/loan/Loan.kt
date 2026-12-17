@@ -7,7 +7,6 @@ import org.springframework.data.relational.core.mapping.Table
 data class Loan(
     @Id val id: Long? = null,
     val bookId: Long,
-    val title: String,
     val member: String
 )
 
