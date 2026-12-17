@@ -6,11 +6,13 @@ import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing
@@ -26,7 +28,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester
 @SpringBootTest(
     properties = [
         "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
-        "spring.http.serviceclient.books.read-timeout=500ms"
+        "spring.http.serviceclient.books.read-timeout=500ms",
+        "loan.outbox.enabled=false"
     ]
 )
 @AutoConfigureMockMvc
@@ -37,12 +40,23 @@ class LoanServiceTest @Autowired constructor(
 ) {
     @MockitoBean
     private lateinit var loans: LoanRepository
+    
+    @MockitoBean
+    private lateinit var outbox: LoanTransactionService
 
     @BeforeEach
     fun reset() {
         bookService.resetAll()
         circuitBreakers.circuitBreaker("books").reset()
-        `when`(loans.save(any(Loan::class.java))).thenAnswer { it.getArgument<Loan>(0).copy(id = 1L) }
+        val placeholder = Loan(bookId = 0, member = "", reservationId = UUID.randomUUID(), status = LoanStatus.PENDING)
+        `when`(outbox.create(any(Loan::class.java) ?: placeholder)).thenAnswer { 
+            it.getArgument<Loan>(0).copy(id = 1) 
+        }
+        for (status in listOf(LoanStatus.CONFIRMED, LoanStatus.REJECTED)) {
+            `when`(outbox.complete(any(Loan::class.java) ?: placeholder, eq(status) ?: status)).thenAnswer {
+                it.getArgument<Loan>(0).copy(status = status)
+            }
+        }
     }
 
     @Test
@@ -95,7 +109,7 @@ class LoanServiceTest @Autowired constructor(
         )
         val start = System.nanoTime()
         assertThat(borrow()).hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")
-        assertThat(java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)).isLessThan(4_000)
+        assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)).isLessThan(4_000)
         bookService.verify(3, putRequestedFor(urlMatching("/reservations/.*")))
     }
 

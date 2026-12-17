@@ -6,12 +6,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 
 @SpringBootTest(
     properties = [
-        "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"
+        "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
+        "loan.outbox.enabled=false"
     ]
 )
 class LoanServiceApplicationTest {
     @MockitoBean
     private lateinit var loans: LoanRepository
+    
+    @MockitoBean
+    private lateinit var outbox: LoanTransactionService
 
     @Test
     fun `context loads`() {

@@ -7,9 +7,9 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException
 import java.util.UUID
 
 @Service
-class LoanSaga(private val loans: LoanRepository, private val catalog: BookCatalog) {
+class LoanSaga(private val outbox: LoanTransactionService, private val catalog: BookCatalog) {
     fun start(request: LoanRequest): Loan {
-        val pending = loans.save(
+        val pending = outbox.create(
             Loan(
                 bookId = request.bookId,
                 member = request.member,
@@ -36,8 +36,8 @@ class LoanSaga(private val loans: LoanRepository, private val catalog: BookCatal
         check(result.status != ReservationStatus.PROCESSING)
         
         return when (result.status) {
-            ReservationStatus.RESERVED -> loans.save(loan.copy(status = LoanStatus.CONFIRMED))
-            ReservationStatus.REJECTED -> loans.save(loan.copy(status = LoanStatus.REJECTED))
+            ReservationStatus.RESERVED -> outbox.complete(loan, LoanStatus.CONFIRMED)
+            ReservationStatus.REJECTED -> outbox.complete(loan, LoanStatus.REJECTED)
         }
     }
 
