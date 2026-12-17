@@ -13,8 +13,10 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester
 
 @WebMvcTest(LoanController::class)
 class LoanControllerTest @Autowired constructor(private val mvc: MockMvcTester) {
-    @MockitoBean private lateinit var saga: LoanSaga
-    @MockitoBean private lateinit var loans: LoanRepository
+    @MockitoBean
+    private lateinit var saga: LoanSaga
+    @MockitoBean
+    private lateinit var loans: LoanRepository
 
     @Test
     fun `pending loan is accepted`() {

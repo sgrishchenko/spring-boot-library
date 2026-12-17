@@ -22,7 +22,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester
 @SpringBootTest(properties = ["spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"])
 @AutoConfigureMockMvc
 class LoanServiceTest @Autowired constructor(private val mvc: MockMvcTester) {
-    @MockitoBean private lateinit var loans: LoanRepository
+    @MockitoBean
+    private lateinit var loans: LoanRepository
 
     @BeforeEach
     fun reset() {
@@ -48,9 +49,14 @@ class LoanServiceTest @Autowired constructor(private val mvc: MockMvcTester) {
 
     companion object {
         private val bookService = WireMockServer(wireMockConfig().dynamicPort().http2PlainDisabled(true)).apply { start() }
-        @JvmStatic @DynamicPropertySource fun url(registry: DynamicPropertyRegistry) {
+        @JvmStatic
+        @DynamicPropertySource
+        fun url(registry: DynamicPropertyRegistry) {
             registry.add("spring.http.serviceclient.books.base-url", bookService::baseUrl)
         }
-        @JvmStatic @AfterAll fun stop() = bookService.stop()
+
+        @JvmStatic
+        @AfterAll
+        fun stop() = bookService.stop()
     }
 }
