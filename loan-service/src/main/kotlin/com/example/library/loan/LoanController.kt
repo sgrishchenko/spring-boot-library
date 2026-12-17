@@ -1,35 +1,31 @@
 package com.example.library.loan
 
-import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.ResponseStatus
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
 
 @RestController
 @RequestMapping("/loans")
-class LoanController(private val bookCatalog: BookCatalog, private val loans: LoanRepository) {
-
+class LoanController(private val saga: LoanSaga, private val loans: LoanRepository) {
     @GetMapping
     fun all(): Collection<Loan> = loans.findAll().toList()
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    fun borrow(@RequestBody request: LoanRequest): Loan {
-        val book = bookCatalog.findBook(request.bookId)
-        if (book.copies < 1) {
-            throw ResponseStatusException(HttpStatus.CONFLICT, "No copies of ${book.title} left")
-        }
-        val loan = loans.save(Loan(bookId = book.id, member = request.member))
-        log.info("Created loan {} for {}", loan.id, loan.member)
-        return loan
-    }
+    @GetMapping("/{id}")
+    fun byId(@PathVariable id: Long): Loan = loans.findById(id)
+        .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Loan $id not found") }
 
-    companion object {
-        private val log = LoggerFactory.getLogger(LoanController::class.java)
-    }
+    @PostMapping
+    fun borrow(@RequestBody request: LoanRequest): ResponseEntity<Loan> = response(saga.start(request))
+
+    @PostMapping("/{id}/retry")
+    fun retry(@PathVariable id: Long): ResponseEntity<Loan> = response(saga.advance(byId(id)))
+
+    private fun response(loan: Loan): ResponseEntity<Loan> = ResponseEntity
+        .status(when (loan.status) {
+            "PENDING" -> HttpStatus.ACCEPTED
+            "REJECTED" -> HttpStatus.CONFLICT
+            else -> HttpStatus.CREATED
+        })
+        .body(loan)
 }

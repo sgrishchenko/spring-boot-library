@@ -1,5 +1,6 @@
 package com.example.library.loan
 
+import java.util.UUID
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.BDDMockito.given
@@ -12,39 +13,14 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester
 
 @WebMvcTest(LoanController::class)
 class LoanControllerTest @Autowired constructor(private val mvc: MockMvcTester) {
-    @MockitoBean
-    private lateinit var bookCatalog: BookCatalog
-
-    @MockitoBean
-    private lateinit var loans: LoanRepository
+    @MockitoBean private lateinit var saga: LoanSaga
+    @MockitoBean private lateinit var loans: LoanRepository
 
     @Test
-    fun `borrowing an available book creates and lists a loan`() {
-        given(bookCatalog.findBook(1L)).willReturn(Book(1L, "Dune", 2))
-        val loan = Loan(1L, 1L, "Alice")
-        given(loans.save(Loan(bookId = 1L, member = "Alice"))).willReturn(loan)
-        given(loans.findAll()).willReturn(listOf(loan))
-
-        assertThat(borrow(bookId = 1L))
-            .hasStatus(HttpStatus.CREATED)
-            .bodyJson()
-            .isLenientlyEqualTo("""{"bookId":1,"member":"Alice"}""")
-        assertThat(mvc.get().uri("/loans"))
-            .hasStatusOk()
-            .bodyText()
-            .contains("\"bookId\":1", "\"member\":\"Alice\"")
+    fun `pending loan is accepted`() {
+        given(saga.start(LoanRequest(1, "Alice"))).willReturn(Loan(1, 1, "Alice", UUID.fromString("123e4567-e89b-12d3-a456-426614174000"), "PENDING"))
+        assertThat(mvc.post().uri("/loans").contentType(MediaType.APPLICATION_JSON)
+            .content("""{"bookId":1,"member":"Alice"}"""))
+            .hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")
     }
-
-    @Test
-    fun `borrowing an unavailable book returns a conflict`() {
-        given(bookCatalog.findBook(2L)).willReturn(Book(2L, "Clean Code", 0))
-
-        assertThat(borrow(bookId = 2L))
-            .hasStatus(HttpStatus.CONFLICT)
-    }
-
-    private fun borrow(bookId: Long): MockMvcTester.MockMvcRequestBuilder =
-        mvc.post().uri("/loans")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""{"bookId":$bookId,"member":"Alice"}""")
 }

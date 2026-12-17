@@ -9,6 +9,9 @@ class BookServiceApplicationTest {
 	@MockitoBean
 	private lateinit var books: BookRepository
 
+	@MockitoBean
+	private lateinit var reservations: ReservationService
+
 	@Test
 	fun `context loads`() {
 	}

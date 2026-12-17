@@ -1,5 +1,6 @@
 package com.example.library.loan
 
+import java.util.UUID
 import org.springframework.data.annotation.Id
 import org.springframework.data.relational.core.mapping.Table
 
@@ -7,7 +8,9 @@ import org.springframework.data.relational.core.mapping.Table
 data class Loan(
     @Id val id: Long? = null,
     val bookId: Long,
-    val member: String
+    val member: String,
+    val reservationId: UUID,
+    val status: String
 )
 
 data class LoanRequest(val bookId: Long, val member: String)
