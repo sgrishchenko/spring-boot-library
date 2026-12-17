@@ -32,6 +32,15 @@ class GatewayRoutesTest @Autowired constructor(private val mvc: MockMvcTester) {
     }
 
     @Test
+    fun `routes reservation requests without api prefix`() {
+        backend.stubFor(get("/reservations").willReturn(okJson("""[]""")))
+        assertThat(mvc.get().uri("/api/reservations"))
+            .hasStatusOk()
+            .bodyJson().isStrictlyEqualTo("""[]""")
+        backend.verify(getRequestedFor(urlEqualTo("/reservations")))
+    }
+
+    @Test
     fun `routes loan post with body`() {
         backend.stubFor(post("/loans").willReturn(okJson("""{"id":1,"bookId":1,"title":"Dune","member":"Lokesh"}""").withStatus(201)))
         assertThat(mvc.post().uri("/api/loans").contentType(MediaType.APPLICATION_JSON)

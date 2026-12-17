@@ -31,8 +31,16 @@ class RouteConfig {
             .before(stripPrefix(1))
             .build()
 
+        val reservationsRoute = route("reservations")
+            .route(path("/api/reservations/**"), http())
+            .before(logRoute("reservations"))
+            .before(uri(services.bookService))
+            .before(stripPrefix(1))
+            .build()
+
         return booksRoute
             .and(loansRoute)
+            .and(reservationsRoute)
     }
 
     private fun logRoute(routeId: String): (ServerRequest) -> ServerRequest = { request ->
