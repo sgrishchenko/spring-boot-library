@@ -3,6 +3,8 @@ package com.example.library.loan
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
+import io.github.resilience4j.circuitbreaker.CircuitBreaker
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.HttpStatus
@@ -19,15 +22,25 @@ import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.assertj.MockMvcTester
 
-@SpringBootTest(properties = ["spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"])
+@SpringBootTest(
+    properties = [
+        "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
+        "spring.http.serviceclient.books.read-timeout=500ms"
+    ]
+)
 @AutoConfigureMockMvc
-class LoanServiceTest @Autowired constructor(private val mvc: MockMvcTester) {
+@AutoConfigureTracing
+class LoanServiceTest @Autowired constructor(
+    private val mvc: MockMvcTester,
+    private val circuitBreakers: CircuitBreakerRegistry
+) {
     @MockitoBean
     private lateinit var loans: LoanRepository
 
     @BeforeEach
     fun reset() {
         bookService.resetAll()
+        circuitBreakers.circuitBreaker("books").reset()
         `when`(loans.save(any(Loan::class.java))).thenAnswer { it.getArgument<Loan>(0).copy(id = 1L) }
     }
 
@@ -35,7 +48,11 @@ class LoanServiceTest @Autowired constructor(private val mvc: MockMvcTester) {
     fun `reservation confirms loan`() {
         bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(okJson("""{"bookId":1,"status":"RESERVED"}""")))
         assertThat(borrow()).hasStatus(HttpStatus.CREATED).bodyText().contains("CONFIRMED")
-        bookService.verify(putRequestedFor(urlMatching("/reservations/.*")).withRequestBody(equalToJson("""{"bookId":1}""")))
+        bookService.verify(
+            putRequestedFor(urlMatching("/reservations/.*"))
+                .withRequestBody(equalToJson("""{"bookId":1}"""))
+                .withHeader("traceparent", matching("00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}"))
+        )
     }
 
     @Test
@@ -44,11 +61,50 @@ class LoanServiceTest @Autowired constructor(private val mvc: MockMvcTester) {
         assertThat(borrow()).hasStatus(HttpStatus.CONFLICT).bodyText().contains("REJECTED")
     }
 
+    @Test
+    fun `reservation errors are retried and open the circuit`() {
+        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(aResponse().withStatus(503)))
+
+        assertThat(borrow()).hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")
+        bookService.verify(3, putRequestedFor(urlMatching("/reservations/.*")))
+        // All attempts for a saga must use the same idempotency key.
+        assertThat(bookService.allServeEvents.map { it.request.url }.distinct()).hasSize(1)
+
+        assertThat(borrow()).hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")
+        bookService.verify(4, putRequestedFor(urlMatching("/reservations/.*")))
+        assertThat(circuitBreakers.circuitBreaker("books").state).isEqualTo(CircuitBreaker.State.OPEN)
+
+        assertThat(borrow()).hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")
+        bookService.verify(4, putRequestedFor(urlMatching("/reservations/.*")))
+    }
+
+    @Test
+    fun `client errors are not retried`() {
+        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(aResponse().withStatus(404)))
+        assertThat(borrow()).hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")
+        bookService.verify(1, putRequestedFor(urlMatching("/reservations/.*")))
+    }
+
+    @Test
+    fun `slow reservation leaves loan pending after timeout`() {
+        bookService.stubFor(
+            put(urlMatching("/reservations/.*")).willReturn(
+                okJson("""{"bookId":1,"status":"RESERVED"}""").withFixedDelay(2_000),
+            )
+        )
+        val start = System.nanoTime()
+        assertThat(borrow()).hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")
+        assertThat(java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)).isLessThan(4_000)
+        bookService.verify(3, putRequestedFor(urlMatching("/reservations/.*")))
+    }
+
     private fun borrow() = mvc.post().uri("/loans").contentType(MediaType.APPLICATION_JSON)
         .content("""{"bookId":1,"member":"Alice"}""")
 
     companion object {
-        private val bookService = WireMockServer(wireMockConfig().dynamicPort().http2PlainDisabled(true)).apply { start() }
+        private val bookService =
+            WireMockServer(wireMockConfig().dynamicPort().http2PlainDisabled(true)).apply { start() }
+
         @JvmStatic
         @DynamicPropertySource
         fun url(registry: DynamicPropertyRegistry) {
