@@ -17,6 +17,9 @@ class LoanServiceApplicationTest {
     @MockitoBean
     private lateinit var outbox: LoanTransactionService
 
+    @MockitoBean
+    private lateinit var outboxRepository: LoanOutboxRepository
+
     @Test
     fun `context loads`() {
     }

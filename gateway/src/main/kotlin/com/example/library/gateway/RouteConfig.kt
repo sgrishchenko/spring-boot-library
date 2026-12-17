@@ -7,6 +7,7 @@ import org.springframework.cloud.gateway.server.mvc.handler.GatewayRouterFunctio
 import org.springframework.cloud.gateway.server.mvc.handler.HandlerFunctions.http
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.web.servlet.function.RequestPredicates.GET
 import org.springframework.web.servlet.function.RequestPredicates.path
 import org.springframework.web.servlet.function.RouterFunction
 import org.springframework.web.servlet.function.ServerRequest
@@ -31,8 +32,15 @@ class RouteConfig {
             .before(stripPrefix(1))
             .build()
 
+        val outboxRoute = route("outbox")
+            .route(GET("/api/outbox"), http())
+            .before(logRoute("outbox"))
+            .before(uri(services.loanService))
+            .before(stripPrefix(1))
+            .build()
+
         val reservationsRoute = route("reservations")
-            .route(path("/api/reservations/**"), http())
+            .route(GET("/api/reservations"), http())
             .before(logRoute("reservations"))
             .before(uri(services.bookService))
             .before(stripPrefix(1))
@@ -40,6 +48,7 @@ class RouteConfig {
 
         return booksRoute
             .and(loansRoute)
+            .and(outboxRoute)
             .and(reservationsRoute)
     }
 

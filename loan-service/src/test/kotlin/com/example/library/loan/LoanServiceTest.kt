@@ -44,6 +44,9 @@ class LoanServiceTest @Autowired constructor(
     @MockitoBean
     private lateinit var outbox: LoanTransactionService
 
+    @MockitoBean
+    private lateinit var outboxRepository: LoanOutboxRepository
+
     @BeforeEach
     fun reset() {
         bookService.resetAll()

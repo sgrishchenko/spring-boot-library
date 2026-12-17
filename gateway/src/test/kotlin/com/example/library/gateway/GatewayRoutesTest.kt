@@ -51,6 +51,17 @@ class GatewayRoutesTest @Autowired constructor(private val mvc: MockMvcTester) {
     }
 
     @Test
+    fun `routes outbox requests to loan service without api prefix`() {
+        val entries = """[{"loanId":1,"nextAttemptAt":"2026-01-01T00:00:00Z"}]"""
+        backend.stubFor(get("/outbox").willReturn(okJson(entries)))
+
+        assertThat(mvc.get().uri("/api/outbox"))
+            .hasStatusOk()
+            .bodyJson().isStrictlyEqualTo(entries)
+        backend.verify(getRequestedFor(urlEqualTo("/outbox")))
+    }
+
+    @Test
     fun `unknown path is not routed`() {
         assertThat(mvc.get().uri("/api/members/1")).hasStatus(HttpStatus.NOT_FOUND)
     }
