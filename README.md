@@ -29,7 +29,7 @@ To stop the containers:
 docker compose down
 ```
 
-## Reservation scenario demos
+## Demos
 
 With the Compose application running, follow these walkthroughs from the repository root:
 
