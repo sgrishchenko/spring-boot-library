@@ -80,6 +80,14 @@ class LoanServiceTest @Autowired constructor(
     }
 
     @Test
+    fun `reservation id conflict rejects loan without retrying`() {
+        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(aResponse().withStatus(409)))
+
+        assertThat(borrow()).hasStatus(HttpStatus.CONFLICT).bodyText().contains("REJECTED")
+        bookService.verify(1, putRequestedFor(urlMatching("/reservations/.*")))
+    }
+
+    @Test
     fun `reservation errors are retried and open the circuit`() {
         bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(aResponse().withStatus(503)))
 

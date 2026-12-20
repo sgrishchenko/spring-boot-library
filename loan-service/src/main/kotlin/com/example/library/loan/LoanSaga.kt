@@ -2,6 +2,7 @@ package com.example.library.loan
 
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException
 import java.util.UUID
@@ -24,6 +25,9 @@ class LoanSaga(private val outbox: LoanTransactionService, private val catalog: 
         if (loan.status != LoanStatus.PENDING) return loan
         val result = try {
             catalog.reserve(loan.reservationId, loan.bookId)
+        } catch (ex: HttpClientErrorException.Conflict) {
+            log.warn("Reservation ID conflict for loan {}: {}", loan.id, loan.reservationId)
+            return outbox.complete(loan, LoanStatus.REJECTED)
         } catch (ex: RestClientException) {
             log.warn("Reservation outcome unknown for loan {}: {}", loan.id, ex.message)
             return loan
