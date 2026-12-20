@@ -28,3 +28,13 @@ To stop the containers:
 ```bash
 docker compose down
 ```
+
+## Reservation scenario demos
+
+With the Compose application running, follow these walkthroughs from the repository root:
+
+- [Reservation](demo/reservation.md)
+- [Resilience](demo/resilience.md)
+- [Outbox](demo/outbox.md)
+
+The walkthroughs require Docker Compose, curl, and jq. They create demo data that remains in the databases. The resilience and outbox walkthroughs temporarily stop `book-service`. Run them sequentially and restart the service if interrupted.
