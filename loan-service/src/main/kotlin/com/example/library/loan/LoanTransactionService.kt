@@ -21,5 +21,7 @@ class LoanTransactionService(private val loans: LoanRepository, private val outb
         return loans.findById(id).orElseThrow()
     }
 
+    fun pause(loan: Loan) = outbox.pause(requireNotNull(loan.id))
+
     fun claim(): List<Long> = outbox.claim()
 }

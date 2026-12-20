@@ -8,4 +8,5 @@ import org.springframework.data.relational.core.mapping.Table
 data class LoanOutboxEntry(
     @Id val loanId: Long,
     val nextAttemptAt: Instant,
+    val active: Boolean,
 )

@@ -41,6 +41,20 @@ class LoanTransactionServiceIntegrationTest @Autowired constructor(
     }
 
     @Test
+    fun `pausing keeps the loan pending and excludes its outbox entry from claims`() {
+        val loan = service.create(pendingLoan())
+        val id = requireNotNull(loan.id)
+        val activeId = requireNotNull(service.create(pendingLoan()).id)
+
+        assertThat(outbox.findById(id).orElseThrow().active).isTrue()
+        service.pause(loan)
+
+        assertThat(outbox.findById(id).orElseThrow().active).isFalse()
+        assertThat(loans.findById(id)).contains(loan)
+        assertThat(service.claim()).containsExactly(activeId)
+    }
+
+    @Test
     fun `loan and outbox entry roll back together`() {
         transaction.executeWithoutResult { status ->
             val loan = service.create(pendingLoan())

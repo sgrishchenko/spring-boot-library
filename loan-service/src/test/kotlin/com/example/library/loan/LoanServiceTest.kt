@@ -5,14 +5,18 @@ import com.github.tomakehurst.wiremock.client.WireMock.*
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
+import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing
@@ -104,11 +108,25 @@ class LoanServiceTest @Autowired constructor(
         bookService.verify(4, putRequestedFor(urlMatching("/reservations/.*")))
     }
 
-    @Test
-    fun `client errors are not retried`() {
-        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(aResponse().withStatus(404)))
+    @ParameterizedTest
+    @ValueSource(ints = [404, 422])
+    fun `unexpected client error pauses automatic delivery but allows manual retry`(status: Int) {
+        bookService.stubFor(put(urlMatching("/reservations/.*")).willReturn(aResponse().withStatus(status)))
         assertThat(borrow()).hasStatus(HttpStatus.ACCEPTED).bodyText().contains("PENDING")
         bookService.verify(1, putRequestedFor(urlMatching("/reservations/.*")))
+
+        val reservationPath = bookService.allServeEvents.single().request.url
+        val id = UUID.fromString(reservationPath.substringAfterLast('/'))
+        val pending = Loan(1, 1, "Alice", id, LoanStatus.PENDING)
+        verify(outbox).pause(pending)
+
+        `when`(loans.findById(1L)).thenReturn(Optional.of(pending))
+        bookService.stubFor(put(urlEqualTo(reservationPath)).willReturn(
+            okJson("""{"id":"$id","bookId":1,"status":"RESERVED"}""")
+        ))
+
+        assertThat(mvc.post().uri("/loans/1/retry")).hasStatus(HttpStatus.CREATED).bodyText().contains("CONFIRMED")
+        bookService.verify(2, putRequestedFor(urlEqualTo(reservationPath)))
     }
 
     @Test

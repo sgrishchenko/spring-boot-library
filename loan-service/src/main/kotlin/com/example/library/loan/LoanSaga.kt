@@ -1,6 +1,7 @@
 package com.example.library.loan
 
 import org.slf4j.LoggerFactory
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
@@ -28,6 +29,14 @@ class LoanSaga(private val outbox: LoanTransactionService, private val catalog: 
         } catch (ex: HttpClientErrorException.Conflict) {
             log.warn("Reservation ID conflict for loan {}: {}", loan.id, loan.reservationId)
             return outbox.complete(loan, LoanStatus.REJECTED)
+        } catch (ex: HttpClientErrorException) {
+            if (ex.statusCode == HttpStatus.REQUEST_TIMEOUT || ex.statusCode == HttpStatus.TOO_MANY_REQUESTS) {
+                log.warn("Reservation postponed for loan {}: {}", loan.id, ex.statusCode)
+                return loan
+            }
+            outbox.pause(loan)
+            log.warn("Automatic reservation delivery paused for loan {}: {}", loan.id, ex.statusCode)
+            return loan
         } catch (ex: RestClientException) {
             log.warn("Reservation outcome unknown for loan {}: {}", loan.id, ex.message)
             return loan

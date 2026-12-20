@@ -9,12 +9,16 @@ interface LoanOutboxRepository : CrudRepository<LoanOutboxEntry, Long> {
     @Query("INSERT INTO loan_outbox (loan_id) VALUES (:loanId)")
     fun enqueue(loanId: Long): Int
 
+    @Modifying
+    @Query("UPDATE loan_outbox SET active = FALSE WHERE loan_id = :loanId")
+    fun pause(loanId: Long)
+
     @Query(
         """
         WITH candidates AS (
             SELECT loan_id
             FROM loan_outbox
-            WHERE next_attempt_at <= CURRENT_TIMESTAMP
+            WHERE active AND next_attempt_at <= CURRENT_TIMESTAMP
             ORDER BY next_attempt_at, loan_id
             FOR UPDATE SKIP LOCKED
             LIMIT 50
