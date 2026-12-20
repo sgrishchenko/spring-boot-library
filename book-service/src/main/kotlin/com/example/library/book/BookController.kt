@@ -18,10 +18,10 @@ class BookController(private val books: BookRepository) {
     fun byId(@PathVariable id: Long): Book {
         val book = books.findById(id).orElse(null)
         if (book == null) {
-            log.info("Book {} not found", id)
+            log.debug("Book not found: bookId={}", id)
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Book $id not found")
         }
-        log.info("Found book {} with {} copies", book.title, book.copies)
+        log.debug("Book retrieved: bookId={}, copies={}", id, book.copies)
         return book
     }
 
