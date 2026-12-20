@@ -1,5 +1,13 @@
 server:
   port: 8082
+  tomcat:
+    accesslog:
+      enabled: true
+      directory: /dev
+      prefix: stdout
+      suffix: ''
+      rotatable: false
+      buffered: false
 
 spring:
   datasource:

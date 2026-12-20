@@ -1,6 +1,5 @@
 package com.example.library.book
 
-import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -15,17 +14,6 @@ class BookController(private val books: BookRepository) {
     fun all(): Collection<Book> = books.findAll().toList()
 
     @GetMapping("/{id}")
-    fun byId(@PathVariable id: Long): Book {
-        val book = books.findById(id).orElse(null)
-        if (book == null) {
-            log.debug("Book not found: bookId={}", id)
-            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Book $id not found")
-        }
-        log.debug("Book retrieved: bookId={}, copies={}", id, book.copies)
-        return book
-    }
-
-    companion object {
-        private val log = LoggerFactory.getLogger(BookController::class.java)
-    }
+    fun byId(@PathVariable id: Long): Book = books.findById(id)
+        .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Book $id not found") }
 }
