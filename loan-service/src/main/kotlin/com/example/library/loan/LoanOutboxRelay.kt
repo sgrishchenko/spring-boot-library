@@ -16,9 +16,15 @@ class LoanOutboxRelay(
     fun deliver() {
         for (id in outbox.claim()) {
             try {
-                loans.findById(id).ifPresent { saga.advance(it) }
+                val loan = loans.findById(id).orElse(null)
+                if (loan == null) {
+                    log.warn("Outbox delivery skipped: loan not found: loanId={}", id)
+                } else {
+                    log.debug("Delivering outbox entry: loanId={}, reservationId={}", id, loan.reservationId)
+                    saga.advance(loan)
+                }
             } catch (ex: Exception) {
-                log.warn("Outbox delivery failed for loan {}", id, ex)
+                log.warn("Outbox delivery failed: loanId={}", id, ex)
             }
         }
     }

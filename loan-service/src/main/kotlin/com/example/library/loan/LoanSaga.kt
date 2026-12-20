@@ -19,29 +19,34 @@ class LoanSaga(private val outbox: LoanTransactionService, private val catalog: 
                 status = LoanStatus.PENDING
             )
         )
+        log.info("Loan created: loanId={}, bookId={}, reservationId={}, status={}", pending.id, pending.bookId, pending.reservationId, pending.status)
         return advance(pending)
     }
 
     fun advance(loan: Loan): Loan {
-        if (loan.status != LoanStatus.PENDING) return loan
+        if (loan.status != LoanStatus.PENDING) {
+            log.debug("Skipping completed loan: loanId={}, status={}", loan.id, loan.status)
+            return loan
+        }
+        
         val result = try {
             catalog.reserve(loan.reservationId, loan.bookId)
         } catch (ex: HttpClientErrorException.Conflict) {
-            log.warn("Reservation ID conflict for loan {}: {}", loan.id, loan.reservationId)
-            return outbox.complete(loan, LoanStatus.REJECTED)
+            log.warn("Reservation ID conflict: loanId={}, bookId={}, reservationId={}", loan.id, loan.bookId, loan.reservationId)
+            return complete(loan, LoanStatus.REJECTED)
         } catch (ex: HttpClientErrorException) {
             if (ex.statusCode == HttpStatus.REQUEST_TIMEOUT || ex.statusCode == HttpStatus.TOO_MANY_REQUESTS) {
-                log.warn("Reservation postponed for loan {}: {}", loan.id, ex.statusCode)
+                log.warn("Reservation postponed: loanId={}, reservationId={}, httpStatus={}", loan.id, loan.reservationId, ex.statusCode.value())
                 return loan
             }
             outbox.pause(loan)
-            log.warn("Automatic reservation delivery paused for loan {}: {}", loan.id, ex.statusCode)
+            log.warn("Automatic reservation delivery paused: loanId={}, reservationId={}, httpStatus={}", loan.id, loan.reservationId, ex.statusCode.value())
             return loan
         } catch (ex: RestClientException) {
-            log.warn("Reservation outcome unknown for loan {}: {}", loan.id, ex.message)
+            log.warn("Reservation outcome unknown: loanId={}, reservationId={}, errorType={}", loan.id, loan.reservationId, ex.javaClass.simpleName)
             return loan
         } catch (ex: CallNotPermittedException) {
-            log.warn("Reservation postponed for loan {}: {}", loan.id, ex.message)
+            log.warn("Reservation postponed because circuit breaker is open: loanId={}, reservationId={}", loan.id, loan.reservationId)
             return loan
         }
         
@@ -49,9 +54,15 @@ class LoanSaga(private val outbox: LoanTransactionService, private val catalog: 
         check(result.status != ReservationStatus.PROCESSING)
         
         return when (result.status) {
-            ReservationStatus.RESERVED -> outbox.complete(loan, LoanStatus.CONFIRMED)
-            ReservationStatus.REJECTED -> outbox.complete(loan, LoanStatus.REJECTED)
+            ReservationStatus.RESERVED -> complete(loan, LoanStatus.CONFIRMED)
+            ReservationStatus.REJECTED -> complete(loan, LoanStatus.REJECTED)
         }
+    }
+
+    private fun complete(loan: Loan, status: LoanStatus): Loan {
+        val result = outbox.complete(loan, status)
+        log.info("Loan completion processed: loanId={}, bookId={}, reservationId={}, status={}", result.id, result.bookId, result.reservationId, result.status)
+        return result
     }
 
     companion object {
